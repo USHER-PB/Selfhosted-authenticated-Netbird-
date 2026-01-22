@@ -1,0 +1,155 @@
+version: '3.8'
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:latest
+    container_name: keycloak_server
+    restart: always
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/postgres
+      KC_DB_USERNAME: postgres
+      KC_DB_PASSWORD: password
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: keycloak-dev.observe.camer.digital
+      KC_HOSTNAME_URL: https://keycloak-dev.observe.camer.digital
+      #KC_HOSTNAME_STRICT_BACKCHANNEL: "false"
+      KC_HOSTNAME_PORT: 443
+      KC_PROXY: edge
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: "true"
+      KC_LOG_LEVEL: info
+      KC_HOSTNAME_STRICT: "false"
+      #KC_HOSTNAME_ADMIN: https://keycloak-dev.observe.camer.digital
+      #KC_HOSTNAME_ADMIN_URL: https://keycloak-dev.observe.camer.digital
+
+    command: start
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - keycloak-network
+
+  caddy:
+    image: caddy:latest
+    container_name: keycloak_gateway
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - keycloak-network
+
+  postgres:
+    image: postgres:15
+    container_name: keycloak_db
+    restart: always
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - keycloak-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  coturn:
+    image: coturn/coturn:latest
+    container_name: coturn
+    restart: always
+    network_mode: "host"
+    command:
+      - -n
+      - --log-file=stdout
+      - --min-port=49152
+      - --max-port=65535
+      - --realm=netbird.observe.camer.digital
+      - --listening-port=3478
+      - --tls-listening-port=5349
+      - --static-auth-secret=340532b669405c3e321fd65d6218d362
+
+  netbird-management:
+    image: netbirdio/management:latest
+    container_name: netbird-management
+    restart: always
+    depends_on:
+      - postgres
+      - keycloak
+    volumes:
+      - ./management.json:/etc/netbird/management.json
+      - netbird-mgmt-data:/var/lib/netbird
+    environment:
+      - NETBIRD_STORE_ENGINE=postgres
+      - NETBIRD_STORE_ENGINE_POSTGRES_DSN=postgres://postgres:password@postgres:5432/postgres?sslmode=disable
+      - NETBIRD_DATASTORE_ENC_KEY=q/XVPxMOiQ7NFHdkldg41gPFEeNe9+A5LQsCdYXBVQU=
+      - NETBIRD_AUTH_OIDC_CONFIGURATION_ENDPOINT=https://keycloak-dev.observe.camer.digital/realms/netbird/.well-known/openid-configuration
+      - NETBIRD_USE_AUTH0=false
+      - NETBIRD_AUTH_CLIENT_ID=netbird-client
+      - NETBIRD_AUTH_SUPPORTED_SCOPES=openid profile email offline_access api
+      - NETBIRD_AUTH_AUDIENCE=netbird-client
+      - NETBIRD_AUTH_DEVICE_AUTH_CLIENT_ID=netbird-client
+      - NETBIRD_AUTH_DEVICE_AUTH_AUDIENCE=netbird-client
+      - NETBIRD_MGMT_IDP=keycloak
+      - NETBIRD_IDP_MGMT_CLIENT_ID=netbird-management
+      - NETBIRD_IDP_MGMT_CLIENT_SECRET=wMMaBLG7QEvVBFIdE98n62KYDegH2PBf
+      - NETBIRD_IDP_MGMT_EXTRA_ADMIN_ENDPOINT=http://keycloak:8080/admin/realms/netbird
+    networks:
+      - keycloak-network
+
+  netbird-dashboard:
+    image: netbirdio/dashboard:latest
+    container_name: netbird-dashboard
+    restart: always
+    environment:
+      # API Endpoints
+      - NETBIRD_MGMT_API_ENDPOINT=https://netbird.observe.camer.digital
+      - NETBIRD_MGMT_GRPC_API_ENDPOINT=https://netbird.observe.camer.digital
+      
+      # OIDC/Auth Configuration
+      - AUTH_AUTHORITY=https://keycloak-dev.observe.camer.digital/realms/netbird
+      - AUTH_CLIENT_ID=netbird-client
+      - AUTH_AUDIENCE=netbird-client
+      - AUTH_SUPPORTED_SCOPES=openid profile email offline_access api
+      - USE_AUTH0=false
+      
+      # Redirect URIs
+     # - AUTH_REDIRECT_URI=https://netbird.observe.camer.digital/*
+      - NETBIRD_AUTH_REDIRECT_URI=https://netbird.observe.camer.digital/*
+      # IMPORTANT: Add the OIDC configuration endpoint
+      - NETBIRD_AUTH_OIDC_CONFIGURATION_ENDPOINT=https://keycloak-dev.observe.camer.digital/realms/netbird/.well-known/openid-configuration
+    networks:
+      - keycloak-network
+
+  netbird-signal:
+    image: netbirdio/signal:latest
+    container_name: netbird-signal
+    restart: always
+    volumes:
+      - ./netbird-signal.json:/etc/netbird/signal.json
+    ports:
+      - "10000:10000"
+    networks:
+      - keycloak-network
+
+networks:
+  keycloak-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
+    driver: local
+  caddy-data:
+    driver: local
+  caddy-config:
+    driver: local
+  netbird-mgmt-data:
+    driver: local

@@ -1,0 +1,90 @@
+{
+    "Stuns": null,
+    "TURNConfig": {
+        "TimeBasedCredentials": true,
+        "CredentialsTTL": "24h0m0s",
+        "Secret": "340532b669405c3e321fd65d6218d362",
+        "Turns": [
+            {
+                "Proto": "udp",
+                "URI": "turn:netbird.observe.camer.digital:3478",
+                "Username": "",
+                "Password": ""
+            },
+            {
+                "Proto": "tcp",
+                "URI": "turn:netbird.observe.camer.digital:3478",
+                "Username": "",
+                "Password": ""
+            }
+        ]
+    },
+    "Relay": null,
+    "Signal": {
+        "Proto": "https",
+        "URI": "netbird.observe.camer.digital:443",
+        "Username": "",
+        "Password": ""
+    },
+    "Datadir": "/var/lib/netbird/",
+    "DataStoreEncryptionKey": "q/XVPxMOiQ7NFHdkldg41gPFEeNe9+A5LQsCdYXBVQU=",
+    "HttpConfig": {
+        "LetsEncryptDomain": "",
+        "CertFile": "",
+        "CertKey": "",
+        "AuthAudience": "netbird-client",
+        "CLIAuthAudience": "",
+        "AuthIssuer": "https://keycloak-dev.observe.camer.digital/realms/netbird",
+        "AuthUserIDClaim": "sub",
+        "AuthKeysLocation": "https://keycloak-dev.observe.camer.digital/realms/netbird/protocol/openid-connect/certs",
+        "OIDCConfigEndpoint": "https://keycloak-dev.observe.camer.digital/realms/netbird/.well-known/openid-configuration",
+        "IdpSignKeyRefreshEnabled": false,
+        "ExtraAuthAudience": ""
+    },
+    "IdpManagerConfig": {
+        "ManagerType": "keycloak",
+        "ClientConfig": {
+            "Issuer": "http://keycloak:8080/realms/netbird",
+            "TokenEndpoint": "http://keycloak:8080/realms/netbird/protocol/openid-connect/token",  
+            "ClientID": "netbird-management",
+            "ClientSecret": "wMMaBLG7QEvVBFIdE98n62KYDegH2PBf",
+            "GrantType": "client_credentials"
+        },
+        "ExtraConfig": {
+             "AdminEndpoint" : "http://keycloak:8080/admin/realms/netbird"
+        },   
+
+        "Auth0ClientCredentials": null,
+        "AzureClientCredentials": null,
+        "KeycloakClientCredentials": null,
+        "ZitadelClientCredentials": null
+    },   
+    "DeviceAuthorizationFlow": {
+        "Provider": "hosted",
+        "ProviderConfig": {
+            "ClientID": "netbird-client",
+            "ClientSecret": "",
+            "Domain": "keycloak-dev.observe.camer.digital",
+            "Audience": "netbird-client",
+            "TokenEndpoint": "https://keycloak-dev.observe.camer.digital/realms/netbird/protocol/openid-connect/token",
+            "DeviceAuthEndpoint": "https://keycloak-dev.observe.camer.digital/realms/netbird/protocol/openid-connect/auth/device",
+            "AuthorizationEndpoint": "",
+            "Scope": "openid profile email offline_access api",
+            "UseIDToken": false,
+            "RedirectURLs": null,
+            "DisablePromptLogin": false,
+            "LoginFlag": 0
+        }
+    },
+    "PKCEAuthorizationFlow": null,
+    "StoreConfig": {
+        "Engine": "postgres"
+    },
+    "ReverseProxy": {
+        "TrustedHTTPProxies": null,
+        "TrustedHTTPProxiesCount": 0,
+        "TrustedPeers": null
+    },
+    "DisableDefaultPolicy": false,
+    "EmbeddedIdP": null
+}

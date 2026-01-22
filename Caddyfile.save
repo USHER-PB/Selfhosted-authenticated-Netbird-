@@ -1,0 +1,56 @@
+{
+    email ushertchankoumi9@gmail.com
+}
+
+# 1. Keycloak Identity Provider
+keycloak-dev.observe.camer.digital {
+    reverse_proxy keycloak_server:8080 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}
+
+# 2. NetBird Dashboard & Management
+netbird.observe.camer.digital {
+    # gRPC Traffic (Critical for Peer Connections)
+ # Management gRPC - MUST come first with specific transport settings
+    @grpc {
+        protocol grpc
+        path /management.ManagementService/*
+    }
+    reverse_proxx @grpc h2c://netbird-management:80 {
+        transport http {
+            versions h2c 2
+        }
+    }
+    
+    # Signal gRPC
+    @signal_grpc {
+        protocol grpc
+        path /signalexchange.SignalExchange/*
+    }
+    reverse_proxy @signal_grpc h2c://netbird-signal:10000 {
+        transport http {
+            versions h2c 2
+        }
+    }
+   # Management API (REST)
+    handle /api/* {
+        reverse_proxy netbird-management:80 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    # Dashboard UI
+    handle {
+        reverse_proxy netbird-dashboard:80 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+}
